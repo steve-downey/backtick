@@ -178,33 +178,38 @@ paper must carry, not only the decision logs.
 
 | Track | Fork branch | Base | Source worktree | Build dir |
 |-------|-------------|------|-----------------|-----------|
-| Clang | `backtick-23` | `release/23.x` | `~/src/llvm/backtick` | `~/src/llvm/build-backtick` |
-| Clang | `backtick-trunk` | LLVM `main` | `~/src/llvm/backtick-trunk` | `~/src/llvm/build-backtick-trunk` |
+| Clang | `backtick-23` | `release/23.x`, through `e3402e4cd501` (23.1.9) | `~/src/llvm/backtick` | `~/src/llvm/build-backtick` |
+| Clang | `backtick-trunk` | LLVM `main`, through `9b8fbbe26435` (2026-12-25) | `~/src/llvm/backtick-trunk` | `~/src/llvm/build-backtick-trunk` |
 | Clang | `unicode-operators-experiment` | `backtick-trunk` | `~/src/llvm/unicode` | |
 | Clang | `unicode-operators-upstream` | LLVM `main`, no backtick | `~/src/llvm/unicode-upstream` | |
-| Clang | `backticks-and-uniops` | LLVM `main` `7e2f1c5914cf` (2026-10-24) | `~/src/llvm/backticks-and-uniops` | `~/src/llvm/build-backticks-and-uniops` |
-| GCC   | `backtick` | GCC trunk `4df5e1e9b152` | `~/bld/gcc/gcc-backtick` | `~/bld/gcc/gcc-backtick-build` |
-| GCC   | `backticks-and-uniops` | GCC trunk `e8d104ba967` (2026-10-24) | `~/bld/gcc/gcc-backticks-and-uniops` | `~/bld/gcc/gcc-backticks-and-uniops-build` |
+| Clang | `backticks-and-uniops` | LLVM `main`, through `9b8fbbe26435` (2026-12-25) | `~/src/llvm/backticks-and-uniops` | `~/src/llvm/build-backticks-and-uniops` |
+| GCC   | `backtick` | GCC trunk, through `cf12239e7a3` (2026-12-24) | `~/bld/gcc/gcc-backtick` | `~/bld/gcc/gcc-backtick-build` |
+| GCC   | `backticks-and-uniops` | GCC trunk, through `cf12239e7a3` (2026-12-24) | `~/bld/gcc/gcc-backticks-and-uniops` | `~/bld/gcc/gcc-backticks-and-uniops-build` |
 
 The LLVM branches are on `steve-downey/llvm-project`, the GCC ones on
 `steve-downey/gcc`. The directory `~/src/llvm/backtick` holds branch
 **`backtick-23`**; there is no branch named plain `backtick` on the LLVM fork.
 
-**The Clang `backticks-and-uniops`** is `unicode-operators-experiment`
-(left untouched) rebased onto LLVM `main`, plus two `[unicode]
-rebase-onto-trunk` commits that follow upstream API and test changes. It
-passes `check-clang` apart from an environmental `DirectoryWatcherTest`
-(below), and is pushed to `origin` and `ceridwen` and installed at
-`~/install/clang-trunk-backtick-and-uniops` (2026-10-25). Its build
-directory's `CLANG_EXECUTABLE_VERSION` is left at plain `24` for the gate; set
-it to `24-backtick-uniops` again before reinstalling.
+**These branches are brought up to date by merging upstream into them, not by rebasing them.**
+A merge keeps the published history continuous, so the push is a fast-forward and the next update has no recorded conflict resolution to replay.
+"Through" in the table is the upstream commit last merged in.
+The merge commit is `[backtick] merge-trunk: …` (`merge-release` on `backtick-23`, `[unicode]` on the combined branches) and its message records each conflict and how it was resolved.
+A test that has to follow an upstream change gets its own commit after the merge, under the same slug.
+The five branches with a base given as "through" were all merged up on 2026-12-26 and pass their gates there; the two `unicode-operators-*` branches were not.
+Nothing under `~/install` has been rebuilt since, so the installed compilers are the ones from before that merge.
+
+**The Clang `backticks-and-uniops`** began as `unicode-operators-experiment` (left untouched) rebased onto LLVM `main` `7e2f1c5914cf` on 2026-10-24, plus two `[unicode] rebase-onto-trunk` commits that follow upstream API and test changes.
+That rebase was how the branch was made; since then it is updated by merge, like the others.
+It passes `check-clang`, and is pushed to `origin` and `ceridwen` and installed at `~/install/clang-trunk-backtick-and-uniops` (2026-10-25).
+Its build directory's `CLANG_EXECUTABLE_VERSION` is `24-backtick-uniops`, the value an install needs; set it to plain `24` for the gate and back again afterwards.
 
 **`backticks-and-uniops` is the GCC counterpart of the Clang branch of the
 same name: one compiler carrying both features**, so that one Godbolt
-install serves both papers. It is the 21 `backtick` commits rebased onto
-current trunk (one conflict, `duplicate_decls`, both sides kept) plus the
-Unicode operators, `-funicode-operators`, built on top; the `backtick`
-branch itself is untouched at its old base. The Unicode work is two
+install serves both papers. It began as the 21 `backtick` commits rebased onto
+trunk `e8d104ba967` on 2026-10-24 (one conflict, `duplicate_decls`, both sides
+kept) plus the Unicode operators, `-funicode-operators`, built on top; the
+`backtick` branch kept its own history, so the two share no commits, and both
+have since been merged up to the same trunk commit. The Unicode work is two
 commits, `[unicode][gcc] operator-token` (libcpp, c-family) and
 `[unicode][gcc] user-operators` (the C++ front end), and
 `docs/unicode-operators.md` §8 records what the GCC build measured. It is
@@ -218,6 +223,8 @@ and on `backticks-and-uniops` also `gcc/testsuite/g++.dg/unicode-operators/*.C`
 (mirroring the Clang suite file for file) and `g++.dg/modules/uniop-*.C`.
 **Give each `.exp` one pattern per invocation**: `RUNTESTFLAGS="dg.exp=A/*.C
 B/*.C"` silently runs only one of the two directories.
+`RUNTESTFLAGS="modules.exp=backtick* uniop*"` is worse: `runtest` stops at `Illegal Argument "uniop*"` and runs nothing, `make` still exits 0, and the previous run's `g++.sum` is left in place to be read as this run's.
+After a gate, check that the `.sum` names the tests that were meant to run.
 
 **A change to the Clang backtick implementation goes on both backtick
 branches.** Do it on one, pass its gate, cherry-pick, and pass the gate again
@@ -249,7 +256,7 @@ Two gotchas that make a failed gate look green:
 - **`check-clang` self-formats `clang/lib/Format/` and
   `clang/unittests/Format/`** with the in-tree `clang-format`, and aborts at
   about step 81/970, before any lit test runs, if edits there don't match the
-  current LLVM style. A conflict-free rebase does not imply a passing gate.
+  current LLVM style. A conflict-free merge does not imply a passing gate.
 
 Known failures, and nothing else is acceptable:
 
@@ -279,7 +286,8 @@ cd ~/bld/gcc/gcc-backtick-build && make -j18 all-gcc      # build cc1plus
 # regression gate (dejagnu), one dir or one file -- one pattern per .exp:
 make -C gcc check-c++ RUNTESTFLAGS="dg.exp=g++.dg/backtick/*.C"
 make -C gcc check-c++ RUNTESTFLAGS="dg.exp=g++.dg/unicode-operators/*.C"
-make -C gcc check-c++ RUNTESTFLAGS="modules.exp=backtick* uniop*"
+make -C gcc check-c++ RUNTESTFLAGS="modules.exp=backtick*"
+make -C gcc check-c++ RUNTESTFLAGS="modules.exp=uniop*"      # combined branch only
 # the dejagnu run is in the C locale: a name with a non-ASCII character
 # prints as a UCN (`operator\U0000229e`) in front-end diagnostics, while
 # libcpp's lexer messages print the source bytes; write dg-error patterns
